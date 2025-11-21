@@ -133,3 +133,7 @@ qrc_*.cpp
 /.vscode
 /.vs
 /examples/.vs
+
+## Conan props ignores
+conan/*
+/CMakeUserPresets.json

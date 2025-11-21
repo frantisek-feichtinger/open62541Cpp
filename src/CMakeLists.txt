@@ -29,65 +29,79 @@ set(LIB_SOURCES
     open62541client.cpp
     open62541objects.cpp
     open62541server.cpp
-    "open62541timer.cpp"
+    open62541timer.cpp
     serverbrowser.cpp
     servermethod.cpp
     servernodetree.cpp
     serverobjecttype.cpp
     serverrepeatedcallback.cpp
     servertimedcallback.cpp
-     "ServerRegister.cpp")
+    ServerRegister.cpp
+)
 
 ## library name
 set(OPEN62541_CPP open62541cpp)
 
 # Building shared library
-add_library(${OPEN62541_CPP} SHARED ${LIB_SOURCES} )
+add_library(${OPEN62541_CPP} SHARED ${LIB_SOURCES})
 set_property(TARGET ${OPEN62541_CPP} PROPERTY POSITION_INDEPENDENT_CODE ON)
+
+# Add include folder so headers are visible to the compiler
+target_include_directories(${OPEN62541_CPP}
+    PUBLIC
+        ${CMAKE_SOURCE_DIR}/include
+)
+
+# Export header
 include(GenerateExportHeader)
 generate_export_header(${OPEN62541_CPP})
 
 target_compile_definitions(${OPEN62541_CPP} PRIVATE -DUA_DYNAMIC_LINKING_EXPORT)
-target_include_directories(open62541cpp PUBLIC ../include)
+
+# Outputs
 set_target_properties(${OPEN62541_CPP} PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
-    )
+)
 
-# add boost to target
-include(../Common.cmake)
+# Add Boost (via Conan) + build options
 add_boost_lib(${OPEN62541_CPP})
 set_build_system_option(${OPEN62541_CPP})
 
-link_directories(${CMAKE_SOURCE_DIR}/bin/Debug)
-target_link_libraries(${OPEN62541_CPP} PUBLIC ${Boost_LIBRARIES} open62541)
+# Link open62541 C library
+target_link_libraries(${OPEN62541_CPP} PUBLIC open62541)
 
-## set the shared library soname
+# Shared library versioning
 set_target_properties(${OPEN62541_CPP} PROPERTIES
-        VERSION ${PACKAGE_VERSION}
-        SOVERSION ${VERSION_MAJOR})
+    VERSION ${PACKAGE_VERSION}
+    SOVERSION ${VERSION_MAJOR}
+)
 
+# Install config
 include(CMakePackageConfigHelpers)
 configure_package_config_file(open62541cppConfig.cmake.in
-        ${CMAKE_CURRENT_BINARY_DIR}/open62541cppConfig.cmake
-        INSTALL_DESTINATION ${LIB_INSTALL_DIR}/${OPEN62541_CPP}/cmake
-        PATH_VARS INCLUDE_INSTALL_DIR LIB_INSTALL_DIR
-        )
+    ${CMAKE_CURRENT_BINARY_DIR}/open62541cppConfig.cmake
+    INSTALL_DESTINATION ${LIB_INSTALL_DIR}/${OPEN62541_CPP}/cmake
+    PATH_VARS INCLUDE_INSTALL_DIR LIB_INSTALL_DIR
+)
 
 write_basic_package_version_file(
-        ${CMAKE_CURRENT_BINARY_DIR}/${OPEN62541_CPP}ConfigVersion.cmake
-        VERSION ${PACKAGE_VERSION}
-        COMPATIBILITY SameMajorVersion)
+    ${CMAKE_CURRENT_BINARY_DIR}/${OPEN62541_CPP}ConfigVersion.cmake
+    VERSION ${PACKAGE_VERSION}
+    COMPATIBILITY SameMajorVersion
+)
 
-install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${OPEN62541_CPP}Config.cmake
-        ${CMAKE_CURRENT_BINARY_DIR}/${OPEN62541_CPP}ConfigVersion.cmake
-        DESTINATION ${LIB_INSTALL_DIR}/${OPEN62541_CPP}/cmake )
+install(FILES
+    ${CMAKE_CURRENT_BINARY_DIR}/${OPEN62541_CPP}Config.cmake
+    ${CMAKE_CURRENT_BINARY_DIR}/${OPEN62541_CPP}ConfigVersion.cmake
+    DESTINATION ${LIB_INSTALL_DIR}/${OPEN62541_CPP}/cmake
+)
 
-## install the shared library
+# Install shared library
 install(TARGETS ${OPEN62541_CPP}
-        ARCHIVE DESTINATION lib
-        LIBRARY DESTINATION lib
-        RUNTIME DESTINATION bin
-        INCLUDES DESTINATION include
-        )
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+    RUNTIME DESTINATION bin
+    INCLUDES DESTINATION include
+)
